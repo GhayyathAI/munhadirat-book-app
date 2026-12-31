@@ -237,11 +237,22 @@ body.zen #botBar { transform: translateY(130%); opacity: 0; pointer-events: none
 }
 .page-card {
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1.5px solid var(--gold-light);
+  outline: 1px solid var(--border);
+  outline-offset: -7px;
   border-radius: 22px;
-  padding: 24px 20px 30px;
-  box-shadow: var(--shadow);
-  margin-bottom: 18px;
+  padding: 28px 22px 32px;
+  box-shadow: 0 6px 24px rgba(34, 29, 23, 0.08);
+  margin-bottom: 20px;
+  position: relative;
+}
+.pg-ornament {
+  text-align: center;
+  color: var(--gold);
+  font-size: 16px;
+  letter-spacing: 8px;
+  margin-top: 18px;
+  opacity: 0.7;
 }
 .flip-mode .page-card {
   flex: 0 0 100%; height: calc(100vh - 156px); overflow-y: auto;
@@ -276,7 +287,7 @@ body.zen #botBar { transform: translateY(130%); opacity: 0; pointer-events: none
   line-height: var(--line-height);
   text-align: justify;
 }
-.pg-content p { margin-bottom: 14px; }
+.pg-content p { margin-bottom: 15px; text-indent: 14px; }
 .quran-verse {
   color: var(--quran);
   background: var(--quran-bg);
@@ -494,8 +505,11 @@ function renderHome() {
 
 let speaking = false;
 function stopSpeech() {
+  if (window.AndroidTTS) { try { window.AndroidTTS.stop(); } catch (e) {} }
   if ('speechSynthesis' in window) window.speechSynthesis.cancel();
   speaking = false;
+  const sb = document.getElementById('speakBtn');
+  if (sb) sb.classList.remove('active');
 }
 
 function buildPageHtml(t, i) {
@@ -505,6 +519,7 @@ function buildPageHtml(t, i) {
       <div class="pg-head"><span>${t.sectionTitle}</span><i></i><b>${i + 1} / ${ALL_TOPICS.length}</b></div>
       <h2 class="pg-title">${t.title}</h2>
       <div class="pg-content">${paras}</div>
+      <div class="pg-ornament">&#10022; &#10022; &#10022;</div>
     </article>
   `;
 }
@@ -602,14 +617,27 @@ document.getElementById('shareBtn').onclick = async () => {
   else { try { await navigator.clipboard.writeText(txt); toast('تم النسخ للمشاركة'); } catch {} }
 };
 document.getElementById('speakBtn').onclick = () => {
-  if (!('speechSynthesis' in window)) return toast('القراءة الصوتية غير مدعومة');
-  if (speaking) { stopSpeech(); return toast('تم إيقاف القراءة'); }
-  const u = new SpeechSynthesisUtterance(getCurrentText());
-  u.lang = 'ar-SA'; u.rate = 0.95;
-  u.onend = () => { speaking = false; };
-  speaking = true;
-  window.speechSynthesis.speak(u);
-  toast('بدأت القراءة الصوتية');
+  if (speaking) { stopSpeech(); return toast('تم إيقاف القراءة الصوتية'); }
+  const txt = getCurrentText();
+  if (!txt.trim()) return toast('لا يوجد نص للقراءة');
+  if (window.AndroidTTS) {
+    try {
+      window.AndroidTTS.speak(txt);
+      speaking = true;
+      document.getElementById('speakBtn').classList.add('active');
+      return toast('بدأت القراءة الصوتية');
+    } catch (e) {}
+  }
+  if ('speechSynthesis' in window) {
+    const u = new SpeechSynthesisUtterance(txt);
+    u.lang = 'ar-SA'; u.rate = 0.95;
+    u.onend = () => stopSpeech();
+    speaking = true;
+    document.getElementById('speakBtn').classList.add('active');
+    window.speechSynthesis.speak(u);
+    return toast('بدأت القراءة الصوتية');
+  }
+  toast('القراءة الصوتية غير مدعومة على هذا الجهاز');
 };
 
 document.getElementById('settingsBtn').onclick = () => {
