@@ -11,6 +11,8 @@
 @font-face { font-family: 'AmiriBook'; src: url('Amiri-Regular.ttf'); font-weight: 400; font-display: swap; }
 @font-face { font-family: 'AmiriBook'; src: url('Amiri-Bold.ttf'); font-weight: 700; font-display: swap; }
 @font-face { font-family: 'AmiriQuran'; src: url('AmiriQuran-Regular.ttf'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'ScheherazadeBook'; src: url('ScheherazadeNew-Regular.ttf'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'CairoBook'; src: url('Cairo-Regular.ttf'); font-weight: 400 700; font-display: swap; }
 
 :root {
   --bg: #f6f0e4;
@@ -291,6 +293,26 @@ body.zen #botBar { transform: translateY(130%); opacity: 0; pointer-events: none
   text-align: justify;
 }
 .pg-content p { margin-bottom: 15px; text-indent: 14px; }
+.p-share {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 26px; height: 26px; margin-right: 6px; vertical-align: middle;
+  background: transparent; border: 1px solid transparent; border-radius: 50%;
+  color: var(--quran); opacity: 0.72; cursor: pointer; padding: 0;
+  transition: opacity .15s, background .15s, transform .15s;
+}
+.p-share:active { opacity: 1; background: var(--quran-bg); transform: scale(0.92); }
+.p-share svg { width: 15px; height: 15px; }
+.font-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+}
+.font-grid button {
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  padding: 9px 8px; border-radius: 12px; font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.font-grid button.on {
+  border-color: var(--gold); background: var(--surface); color: var(--gold);
+  box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+}
 .quran-verse {
   color: var(--quran);
   background: var(--quran-bg);
@@ -453,7 +475,7 @@ const state = {
   theme: localStorage.getItem('m_theme') || 'light',
   fontSize: parseInt(localStorage.getItem('m_fs') || '20', 10) || 20,
   lineHeight: parseFloat(localStorage.getItem('m_lh') || '2.0') || 2.0,
-  font: localStorage.getItem('m_font') || 'body',
+  font: localStorage.getItem('m_font') || 'amiri',
   dim: parseFloat(localStorage.getItem('m_dim') || '0') || 0,
   bookmarks: JSON.parse(localStorage.getItem('m_bms') || '[]'),
   search: ''
@@ -463,7 +485,14 @@ function applyPrefs() {
   document.documentElement.setAttribute('data-theme', state.theme);
   document.documentElement.style.setProperty('--font-size', state.fontSize + 'px');
   document.documentElement.style.setProperty('--line-height', state.lineHeight);
-  document.documentElement.style.setProperty('--reader-font', state.font === 'display' ? "'BookDisplay', serif" : "'AmiriBook', 'BookBody', serif");
+  const FONT_MAP = {
+    amiri: "'AmiriBook', 'BookBody', serif",
+    scheherazade: "'ScheherazadeBook', 'AmiriBook', serif",
+    prev: "'BookBody', 'AmiriBook', serif",
+    cairo: "'CairoBook', Tahoma, sans-serif",
+    display: "'BookDisplay', 'AmiriBook', serif"
+  };
+  document.documentElement.style.setProperty('--reader-font', FONT_MAP[state.font] || FONT_MAP.amiri);
   document.getElementById('dim').style.opacity = state.dim;
   localStorage.setItem('m_theme', state.theme);
   localStorage.setItem('m_fs', String(state.fontSize));
@@ -516,7 +545,11 @@ function stopSpeech() {
 }
 
 function buildPageHtml(t, i) {
-  const paras = t.paragraphs.map(p => `<p>${p}</p>`).join('');
+  const shareSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>';
+  const paras = t.paragraphs.map(p => {
+    const btn = p.trim().length > 18 ? ` <button type="button" class="p-share" aria-label="مشاركة الفقرة" title="مشاركة الفقرة" onclick="sharePara(event, this)">${shareSvg}</button>` : '';
+    return `<p>${p}${btn}</p>`;
+  }).join('');
   return `
     <article class="page-card" data-idx="${i}">
       <div class="pg-head"><span>${t.sectionTitle}</span><i></i><b>${i + 1} / ${ALL_TOPICS.length}</b></div>
@@ -562,6 +595,26 @@ function updateBmBtn() {
   const t = ALL_TOPICS[state.idx];
   const on = t && state.bookmarks.includes(t.id);
   document.getElementById('bmToggleBtn').classList.toggle('active', on);
+}
+
+async function sharePara(e, btn) {
+  e.stopPropagation();
+  const p = btn.closest('p');
+  const card = btn.closest('.page-card');
+  const titleEl = card ? card.querySelector('.pg-title') : null;
+  const clone = p.cloneNode(true);
+  const b = clone.querySelector('.p-share');
+  if (b) b.remove();
+  const txt = clone.innerText.trim() + (titleEl ? '
+
+— ' + titleEl.innerText.trim() + ' (منحدرات خطيرة في طريق الدعوة)' : '
+
+— منحدرات خطيرة في طريق الدعوة');
+  if (navigator.share) {
+    try { await navigator.share({ text: txt }); return; } catch (err) {}
+  }
+  try { await navigator.clipboard.writeText(txt); toast('تم نسخ الفقرة للمشاركة'); }
+  catch (err) { toast('تعذرت المشاركة'); }
 }
 
 function getCurrentText() {
@@ -654,10 +707,13 @@ document.getElementById('settingsBtn').onclick = () => {
       </div>
     </div>
     <div class="sheet-row">
-      <span class="sheet-label">الخط</span>
-      <div class="seg">
-        <button data-font-opt="body" class="${state.font==='body'?'on':''}">خط النسخ (Amiri)</button>
-        <button data-font-opt="display" class="${state.font==='display'?'on':''}">خط العناوين</button>
+      <span class="sheet-label">اختيار الخط</span>
+      <div class="font-grid">
+        <button data-font-opt="amiri" style="font-family:'AmiriBook',serif" class="${state.font==='amiri'||state.font==='body'?'on':''}">خط النسخ (Amiri)</button>
+        <button data-font-opt="scheherazade" style="font-family:'ScheherazadeBook',serif" class="${state.font==='scheherazade'?'on':''}">شهرزاد (تراثي)</button>
+        <button data-font-opt="prev" style="font-family:'BookBody',serif" class="${state.font==='prev'?'on':''}">خط الكتاب السابق</button>
+        <button data-font-opt="cairo" style="font-family:'CairoBook',sans-serif" class="${state.font==='cairo'?'on':''}">القاهرة (عصري)</button>
+        <button data-font-opt="display" style="font-family:'BookDisplay',serif;grid-column:span 2" class="${state.font==='display'?'on':''}">خط العناوين المزخرف</button>
       </div>
     </div>
     <div class="sheet-row">
