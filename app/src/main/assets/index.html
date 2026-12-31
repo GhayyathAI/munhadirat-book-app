@@ -8,6 +8,9 @@
 @font-face { font-family: 'BookDisplay'; src: url('f1.ttf'); font-display: swap; }
 @font-face { font-family: 'BookBody'; src: url('f2.ttf'); font-display: swap; }
 @font-face { font-family: 'BookRuqaa'; src: url('rq.woff2'); font-display: swap; }
+@font-face { font-family: 'AmiriBook'; src: url('Amiri-Regular.ttf'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'AmiriBook'; src: url('Amiri-Bold.ttf'); font-weight: 700; font-display: swap; }
+@font-face { font-family: 'AmiriQuran'; src: url('AmiriQuran-Regular.ttf'); font-weight: 400; font-display: swap; }
 
 :root {
   --bg: #f6f0e4;
@@ -27,7 +30,7 @@
   --shadow: 0 3px 14px rgba(34, 29, 23, 0.06);
   --font-size: 20px;
   --line-height: 2.0;
-  --reader-font: 'BookBody', 'Traditional Arabic', serif;
+  --reader-font: 'AmiriBook', 'BookBody', 'Traditional Arabic', serif;
 }
 [data-theme="sepia"] {
   --bg: #efe1c2;
@@ -291,7 +294,7 @@ body.zen #botBar { transform: translateY(130%); opacity: 0; pointer-events: none
 .quran-verse {
   color: var(--quran);
   background: var(--quran-bg);
-  font-family: 'BookBody', 'Amiri', 'Traditional Arabic', serif; font-size: 1.04em; line-height: 2.15;
+  font-family: 'AmiriQuran', 'AmiriBook', serif; font-size: 1.06em; line-height: 2.35;
   padding: 2px 8px;
   border-radius: 8px;
   font-weight: 700;
@@ -460,7 +463,7 @@ function applyPrefs() {
   document.documentElement.setAttribute('data-theme', state.theme);
   document.documentElement.style.setProperty('--font-size', state.fontSize + 'px');
   document.documentElement.style.setProperty('--line-height', state.lineHeight);
-  document.documentElement.style.setProperty('--reader-font', state.font === 'display' ? "'BookDisplay', serif" : "'BookBody', serif");
+  document.documentElement.style.setProperty('--reader-font', state.font === 'display' ? "'BookDisplay', serif" : "'AmiriBook', 'BookBody', serif");
   document.getElementById('dim').style.opacity = state.dim;
   localStorage.setItem('m_theme', state.theme);
   localStorage.setItem('m_fs', String(state.fontSize));
@@ -653,7 +656,7 @@ document.getElementById('settingsBtn').onclick = () => {
     <div class="sheet-row">
       <span class="sheet-label">الخط</span>
       <div class="seg">
-        <button data-font-opt="body" class="${state.font==='body'?'on':''}">خط القراءة</button>
+        <button data-font-opt="body" class="${state.font==='body'?'on':''}">خط النسخ (Amiri)</button>
         <button data-font-opt="display" class="${state.font==='display'?'on':''}">خط العناوين</button>
       </div>
     </div>
